@@ -160,6 +160,8 @@ Local tools sign with the selected vault wallet after deployment and policy chec
 | `swarm.delegate`           | `member`, `task`, `budgetUsd`, `requestId?`                                                                                             | Agent-only; direct MCP calls return an error and start no member run                                                                                     |
 | `swarm.runs`               | `name`                                                                                                                                  | `swarm` and `runs[]` with member, role, run id, runtime, mode, state and timestamps                                                                      |
 
+`router.chat` also returns the optional `finishReason` the Router reported. `length` means `max_tokens` cut the answer short, which can leave `content` empty on a reasoning model; retry with a larger `max_tokens`.
+
 Router purchases and chat refills expose `receipt.id`, `receipt.amountUsd`, `receipt.network` and optional `receipt.transaction`.
 The optional `receipt.settlement` field carries `succeeded`, `rejected` or `unknown`; an absent settlement stays absent.
 An unconfirmed authorization returns `unknown` with a warning, and chat can still succeed when its balance key works.

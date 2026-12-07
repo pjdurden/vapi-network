@@ -40,6 +40,12 @@ An account with no stake has no Compute, and a linked agent cannot spend any.
 `allowanceUsd: 1` with `ownerLimitUsd: 0` therefore gives `remainingTodayUsd: 0`. Stake vAPI
 on the owner account with `vapi stake open`, or buy Router balance with `vapi router buy 1`.
 
+## Empty or cut-off answers
+
+`--max-tokens` caps everything the model generates, including the hidden thinking of a reasoning model.
+When the limit is reached, `vapi router chat` prints what the model wrote and explains on stderr that the answer was cut short; the answer can be empty.
+`--json` carries the Router's stop reason as `finishReason`, where `length` means the limit was reached. Retry with a larger `--max-tokens`.
+
 ## Purchase recovery
 
 A payment authorization can be sent before settlement is confirmed. The CLI reports this state without claiming payment succeeded.

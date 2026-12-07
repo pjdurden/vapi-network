@@ -1502,6 +1502,65 @@ describe("vapi router chat", () => {
     });
   });
 
+  it("explains a token-limit cutoff on stderr and reports it in JSON", async () => {
+    await initializedHome();
+    const usage = { prompt_tokens: 7, completion_tokens: 50, total_tokens: 57 };
+    const results: ChatResult[] = [
+      { ...chatResult(), content: "", usage, finishReason: "length" },
+      { ...chatResult(), content: "Audience/", usage, finishReason: "length" },
+      { ...chatResult(), finishReason: "stop" },
+    ];
+    const routerChat = vi.fn(async (_deps: RouterClientDeps, _request: ChatRequest) =>
+      results.shift()!,
+    );
+    const dependencies = commandDependencies({ router: { routerChat } });
+    const argv = ["router", "chat", "--account", WALLET, "--model", "model-a", "Say hello."];
+
+    const empty = captureIo();
+    expect(await runCli(argv, empty.io, dependencies)).toBe(0);
+    expect(empty.stdout).toEqual([""]);
+    expect(empty.stderr).toEqual([
+      "The model reached its token limit before writing an answer. Reasoning models spend output tokens on thinking first; retry with a larger --max-tokens.",
+    ]);
+
+    const partial = captureIo();
+    expect(await runCli(argv, partial.io, dependencies)).toBe(0);
+    expect(partial.stdout).toEqual(["Audience/"]);
+    expect(partial.stderr).toEqual([
+      "The model reached its token limit, so the answer is cut short. Retry with a larger --max-tokens.",
+    ]);
+
+    const complete = captureIo();
+    expect(await runCli(argv, complete.io, dependencies)).toBe(0);
+    expect(complete.stdout).toEqual(["Done."]);
+    expect(complete.stderr).toEqual([]);
+
+    const json = captureIo();
+    expect(
+      await runCli(
+        [...argv, "--json"],
+        json.io,
+        commandDependencies({
+          router: {
+            routerChat: async () => ({
+              ...chatResult(),
+              content: "",
+              usage,
+              finishReason: "length",
+            }),
+          },
+        }),
+      ),
+    ).toBe(0);
+    expect(json.stderr).toEqual([]);
+    expect(JSON.parse(json.stdout[0]!)).toEqual({
+      model: "model-a",
+      content: "",
+      usage,
+      finishReason: "length",
+    });
+  });
+
   it("reads a dash prompt from the injected stdin reader", async () => {
     await initializedHome();
     const routerChat = vi.fn(async (_deps: RouterClientDeps, _request: ChatRequest) =>

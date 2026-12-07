@@ -339,6 +339,29 @@ describe("vAPI Router MCP tools", () => {
     await server.close();
   });
 
+  it("returns the finish reason when a chat stops at the token limit", async () => {
+    const routerChat = vi.fn<NonNullable<RouterOverrides["routerChat"]>>(async () => ({
+      ...chatResult(),
+      content: "",
+      finishReason: "length",
+    }));
+    const { server } = await routerServer({ routerChat });
+
+    const result = await server.callTool({
+      name: "router.chat",
+      arguments: { model: "open-model", messages: [{ role: "user", content: "Hello" }] },
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toEqual({
+      content: "",
+      model: "resolved-model",
+      usage: { prompt_tokens: 8, completion_tokens: 5, total_tokens: 13 },
+      finishReason: "length",
+    });
+    await server.close();
+  });
+
   it("offers chat auto-refill context only for the account unlocked at session start", async () => {
     const routerChat = vi.fn<NonNullable<RouterOverrides["routerChat"]>>(async () => chatResult());
     const { server } = await routerServer({ routerChat });

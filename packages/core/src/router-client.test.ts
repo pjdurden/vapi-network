@@ -1033,6 +1033,49 @@ describe("routerChat", () => {
     ).toBe(false);
   });
 
+  it("reports the finish reason so a token-limit cutoff is distinguishable", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        model: "provider/reasoning-model",
+        choices: [
+          {
+            message: { role: "assistant", content: "", reasoning_content: "Thinking..." },
+            finish_reason: "length",
+          },
+        ],
+        usage: { prompt_tokens: 7, completion_tokens: 50, total_tokens: 57 },
+      }),
+    );
+
+    await expect(
+      routerChat(await linkedDeps(fetchImpl), {
+        model: "provider/reasoning-model",
+        messages: [{ role: "user", content: "Say hello." }],
+        max_tokens: 50,
+      }),
+    ).resolves.toEqual({
+      content: "",
+      toolCalls: [],
+      usage: { prompt_tokens: 7, completion_tokens: 50, total_tokens: 57 },
+      finishReason: "length",
+      model: "provider/reasoning-model",
+      keyUsed: "stake",
+    });
+  });
+
+  it("omits the finish reason when the Router sends none or null", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json({ choices: [{ message: { content: "ok" }, finish_reason: null }] }),
+    );
+
+    const result = await routerChat(await linkedDeps(fetchImpl), {
+      model: "provider/model",
+      messages: [],
+    });
+
+    expect(result).not.toHaveProperty("finishReason");
+  });
+
   it("refuses redirects so the authorization header cannot cross hosts", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async (_input, init) => {
       expect(init?.redirect).toBe("error");

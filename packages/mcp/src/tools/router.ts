@@ -112,6 +112,12 @@ export const routerChatTool = {
     content: z.string().nullable(),
     model: z.string(),
     usage: usageSchema.optional(),
+    finishReason: z
+      .string()
+      .optional()
+      .describe(
+        "Why the model stopped. length means max_tokens cut the answer short, which can leave content empty on a reasoning model; retry with a larger max_tokens.",
+      ),
     refill: purchaseSchema.optional(),
   }),
 };
@@ -196,6 +202,7 @@ export function createRouterTools(options: RouterToolsOptions): {
         content: result.content,
         model: result.model,
         ...(result.usage === undefined ? {} : { usage: result.usage }),
+        ...(result.finishReason === undefined ? {} : { finishReason: result.finishReason }),
         ...(result.refill === undefined ? {} : { refill: routerPurchaseView(result.refill) }),
       });
     },

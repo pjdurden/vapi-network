@@ -69,6 +69,8 @@ export type ChatResult = {
   content: string | null;
   toolCalls: Array<{ id: string; name: string; arguments: string }>;
   usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+  /** Why the model stopped. `length` means the token limit cut the answer short. */
+  finishReason?: string;
   model: string;
   keyUsed: "stake" | "balance";
 };
@@ -194,6 +196,7 @@ const chatResponseSchema = z.object({
             )
             .optional(),
         }),
+        finish_reason: z.string().nullish(),
       }),
     )
     .min(1),
@@ -1297,7 +1300,8 @@ async function sendRouterChat(
   if (!parsed.success) {
     throw new RouterClientError("http", "The vAPI Router response was invalid.", response.status);
   }
-  const message = parsed.data.choices[0]!.message;
+  const choice = parsed.data.choices[0]!;
+  const message = choice.message;
   return {
     content: message.content,
     toolCalls: (message.tool_calls ?? []).map((call) => ({
@@ -1306,6 +1310,7 @@ async function sendRouterChat(
       arguments: call.function.arguments,
     })),
     ...(parsed.data.usage === undefined ? {} : { usage: parsed.data.usage }),
+    ...(typeof choice.finish_reason === "string" ? { finishReason: choice.finish_reason } : {}),
     model: parsed.data.model ?? request.model,
     keyUsed,
   };

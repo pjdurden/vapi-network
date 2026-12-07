@@ -12,6 +12,10 @@ sentence under it is the summary shown on the
 
 ## Unreleased
 
+### Fixed
+
+- `vapi router chat` says on stderr when the model reached its token limit, instead of printing an empty or cut-off answer with no explanation. A reasoning model can spend the whole `--max-tokens` budget on thinking and return no text. `--json` and MCP `router.chat` report the Router's stop reason as `finishReason`.
+
 ## 0.18.0 - 2026-12-04
 
 Reward pools gain a claim cutoff, claim times and evidence downloads, and pool claims, payouts and funding wait for vAPI to index them.

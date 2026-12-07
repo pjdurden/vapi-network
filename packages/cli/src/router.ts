@@ -310,12 +310,20 @@ async function chatCommand(
         model: result.model,
         content: result.content,
         ...(result.usage === undefined ? {} : { usage: result.usage }),
+        ...(result.finishReason === undefined ? {} : { finishReason: result.finishReason }),
         ...(result.refill === undefined ? {} : { refill: routerPurchaseView(result.refill) }),
       }),
     );
     return;
   }
   io.stdout(result.content ?? "");
+  if (result.finishReason === "length") {
+    io.stderr(
+      (result.content ?? "") === ""
+        ? "The model reached its token limit before writing an answer. Reasoning models spend output tokens on thinking first; retry with a larger --max-tokens."
+        : "The model reached its token limit, so the answer is cut short. Retry with a larger --max-tokens.",
+    );
+  }
   if (result.refill !== undefined) {
     io.stderr(`Receipt: ${result.refill.receipt.id}`);
     if (result.refill.receipt.settlement?.transaction !== undefined)
