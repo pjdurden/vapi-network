@@ -15,6 +15,7 @@ sentence under it is the summary shown on the
 ### Fixed
 
 - `vapi status` now shows the status screen. Before, the command the ceiling-sweep errors name failed with `Unknown command "status"`; only a bare `vapi` showed status.
+- The README quickstart now gives a setup command you can paste into Bash or Zsh.
 - `vapi router chat` says on stderr when the model reached its token limit, instead of printing an empty or cut-off answer with no explanation. A reasoning model can spend the whole `--max-tokens` budget on thinking and return no text. `--json` and MCP `router.chat` report the Router's stop reason as `finishReason`.
 
 ## 0.18.0 - 2026-12-04

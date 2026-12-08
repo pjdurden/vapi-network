@@ -29,7 +29,7 @@ The client needs Node.js 22 or newer.
 
 ```bash
 npm i -g vapi-network
-vapi setup [--no-cloud-backup]   # creates or restores the vault, derives main, links it to your owner wallet; safe to rerun
+vapi setup                       # creates or restores the vault, derives main, links it to your owner wallet; safe to rerun
 vapi fund                        # opens the hosted funding page for your address
 vapi search "weather"            # every catalogue, merged, with provenance
 vapi pay <listing-ref> --max 0.02
@@ -40,6 +40,7 @@ No install? Prefix any command with `npx vapi-network`, for example
 `npx vapi-network setup`. (`npx vapi` cannot work: the bare `vapi` name on npm
 belongs to an unrelated package.)
 
+To skip cloud backup during setup, run `vapi setup --no-cloud-backup`.
 Back up the recovery phrase only in a terminal; vAPI cannot recover it.
 Turn on encrypted cloud backup with `vapi backup --cloud`; only the owner can approve a restore.
 On a server, a container or GitHub Codespaces, read
@@ -119,14 +120,19 @@ weather API":
 vapi mcp install <claude-code|claude-desktop|cursor|codex>
 ```
 
-Call the same client from TypeScript:
+Call the same client from TypeScript (needs a local wallet first — run
+`vapi setup`, or `vapi init` for a non-interactive setup; with no
+`account`, the client uses your default account):
 
 ```ts
 import { createVapiClient } from "vapi-network";
 
-const vapi = await createVapiClient({ account: "researcher" });
-const listings = await vapi.call.search("Base DEX volume");
-const result = await vapi.call.pay({ id: "base-dex-volume", maxPriceUsd: 0.05 });
+const vapi = await createVapiClient();
+const [listing] = (await vapi.call.search("Base DEX volume")) as Array<{
+  ref: string;
+}>;
+await vapi.call.inspect(listing.ref);
+const result = await vapi.call.pay({ id: listing.ref, maxPriceUsd: 0.05 });
 console.log(result.body);
 ```
 
